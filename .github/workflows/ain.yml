@@ -1,0 +1,42 @@
+name: Windows 10 Docker
+
+on:
+  workflow_dispatch:
+
+jobs:
+  windows10:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+
+    steps:
+      - name: Verificar suporte a KVM
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            echo "KVM nao disponivel neste runner."
+            exit 1
+          fi
+          sudo chmod 666 /dev/kvm
+
+      - name: Subir container Windows 10
+        run: |
+          docker run -d \
+            --name windows10 \
+            --device=/dev/kvm \
+            --device=/dev/net/tun \
+            --cap-add NET_ADMIN \
+            -p 8006:8006 \
+            -e VERSION="10" \
+            -e RAM_SIZE="12G" \
+            -e CPU_CORES="4" \
+            -e DISK_SIZE="64G" \
+            -e USERNAME="admin" \
+            -e PASSWORD="123" \
+            -v "${GITHUB_WORKSPACE}/win10:/storage" \
+            dockurr/windows
+
+      - name: "Instalar e abrir link no navegador (Cloudflare Tunnel)
+  run: |
+    curl -fsSL https://github.com -o /tmp/cloudflared
+    chmod +x /tmp/cloudflared
+    /tmp/cloudflared tunnel --url http://localhost:8006
+
